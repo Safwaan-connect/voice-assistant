@@ -675,24 +675,25 @@ class SystemControlManager:
             if self.platform == "Windows":
                 # Get from registry
                 key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
-                for i in range(winreg.QueryInfoKey(key)[0]):
-                    try:
-                        subkey_name = winreg.EnumKey(key, i)
-                        subkey = winreg.OpenKey(key, subkey_name)
+                try:
+                    for i in range(winreg.QueryInfoKey(key)[0]):
                         try:
-                            name = winreg.QueryValueEx(subkey, "DisplayName")[0]
-                            version = winreg.QueryValueEx(subkey, "DisplayVersion")[0]
-                            programs.append({
-                                "name": name,
-                                "version": version,
-                                "key_name": subkey_name
-                            })
-                        except (FileNotFoundError, OSError):
+                            subkey_name = winreg.EnumKey(key, i)
+                            subkey = winreg.OpenKey(key, subkey_name)
+                            try:
+                                name = winreg.QueryValueEx(subkey, "DisplayName")[0]
+                                version = winreg.QueryValueEx(subkey, "DisplayVersion")[0]
+                                programs.append({
+                                    "name": name,
+                                    "version": version,
+                                    "key_name": subkey_name
+                                })
+                            except (FileNotFoundError, OSError):
+                                continue
+                            finally:
+                                winreg.CloseKey(subkey)
+                        except OSError:
                             continue
-                        finally:
-                            winreg.CloseKey(subkey)
-                    except OSError:
-                        continue
                 finally:
                     winreg.CloseKey(key)
         except Exception:
