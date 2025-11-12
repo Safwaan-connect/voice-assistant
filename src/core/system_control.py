@@ -888,21 +888,22 @@ class SystemControlManager:
         """Find Windows uninstall string for a program."""
         try:
             key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
-            for i in range(winreg.QueryInfoKey(key)[0]):
-                try:
-                    subkey_name = winreg.EnumKey(key, i)[0]
-                    subkey = winreg.OpenKey(key, subkey_name)
+            try:
+                for i in range(winreg.QueryInfoKey(key)[0]):
                     try:
-                        display_name = winreg.QueryValueEx(subkey, "DisplayName")[0]
-                        if program_name.lower() in display_name.lower():
-                            uninstall_string = winreg.QueryValueEx(subkey, "UninstallString")[0]
-                            return uninstall_string
-                    except FileNotFoundError:
+                        subkey_name = winreg.EnumKey(key, i)
+                        subkey = winreg.OpenKey(key, subkey_name)
+                        try:
+                            display_name = winreg.QueryValueEx(subkey, "DisplayName")[0]
+                            if program_name.lower() in display_name.lower():
+                                uninstall_string = winreg.QueryValueEx(subkey, "UninstallString")[0]
+                                return uninstall_string
+                        except FileNotFoundError:
+                            continue
+                        finally:
+                            winreg.CloseKey(subkey)
+                    except OSError:
                         continue
-                    finally:
-                        winreg.CloseKey(subkey)
-                except OSError:
-                    continue
             finally:
                 winreg.CloseKey(key)
         except Exception:
