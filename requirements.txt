@@ -1,4 +1,4 @@
-# Safwaan Buddy Enhanced - Requirements
+# Safwaan Buddy Enhanced - Advanced Requirements
 
 # Core Dependencies
 pyqt6>=6.5.0
@@ -25,6 +25,22 @@ scipy>=1.11.0
 scikit-learn>=1.3.0
 openai>=1.0.0
 
+# Screen Interaction and OCR
+opencv-python>=4.8.0
+pytesseract>=0.3.10
+easyocr>=1.7.0
+
+# Web Automation
+beautifulsoup4>=4.12.0
+selenium>=4.15.0
+webdriver-manager>=4.0.0
+wget>=3.2
+
+# File Processing
+PyPDF2>=3.0.0
+python-docx>=0.8.11
+openpyxl>=3.1.0
+
 # Build Dependencies
 pyinstaller>=5.0
 setuptools>=65.0.0
@@ -48,3 +64,9 @@ pyobjc-framework-Cocoa; sys_platform == "darwin"
 
 # Optional Advanced TTS (uncomment if needed)
 # edge-tts>=6.1.0
+# gTTS>=2.3.0
+
+# Optional Additional AI Models (uncomment if needed)
+# transformers>=4.30.0
+# torch>=2.0.0
+# torchvision>=0.15.0
