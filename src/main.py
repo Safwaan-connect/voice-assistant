@@ -71,7 +71,12 @@ class SafwaanBuddyApp:
         self.plugin_manager: Optional[PluginManager] = None
         self.ui_automation: Optional[UIAutomation] = None
 
-        self.logger.info("Safwaan Buddy application initialized")
+        # Enhanced components
+        self.natural_speech: Optional[NaturalSpeechProcessor] = None
+        self.system_control: Optional[SystemControlManager] = None
+        self.ai_personality: Optional[AdvancedAIPersonality] = None
+
+        self.logger.info("Safwaan Buddy application initialized with advanced AI capabilities")
 
     def initialize_components(self):
         """Initialize all core components."""
