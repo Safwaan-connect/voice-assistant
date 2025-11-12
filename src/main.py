@@ -40,7 +40,7 @@ except ImportError as e:
 try:
     from PyQt6.QtWidgets import QApplication
     from PyQt6.QtCore import QTimer, QThread, pyqtSignal
-    from gui.main_window import SafwaanBuddyGUI
+    from gui.enhanced_main_window import EnhancedSafwaanBuddyGUI as SafwaanBuddyGUI
 except ImportError as e:
     print(f"Error importing GUI components: {e}")
     print("PyQt6 is required for the GUI. Please install it with: pip install PyQt6")
