@@ -939,3 +939,150 @@ class SystemControlManager:
                 return {"success": False, "error": f"Format {format} not supported"}
         except Exception as e:
             return {"success": False, "error": str(e)}
+
+    # Additional methods for integration with main application
+    def launch_application(self, app_name: str) -> Dict[str, Any]:
+        """Launch application (alias for open_application)."""
+        return self.open_application(app_name)
+
+    def get_system_overview(self) -> Dict[str, Any]:
+        """Get system overview with key metrics."""
+        try:
+            overview = {
+                "os": f"{self.system_info.os_info['platform']} {self.system_info.os_info['platform_release']}",
+                "cpu_count": self.system_info.hardware_info['cpu_count'],
+                "memory_total": f"{self.system_info.hardware_info['memory_total'] / (1024**3):.1f} GB",
+                "cpu_usage": f"{self.system_info.performance_info['cpu_percent']:.1f}%",
+                "memory_usage": f"{self.system_info.performance_info['memory_percent']:.1f}%",
+                "hostname": self.system_info.os_info['hostname'],
+                "uptime": str(datetime.now() - datetime.fromtimestamp(psutil.boot_time())).split('.')[0]
+            }
+
+            return {
+                "success": True,
+                "message": f"System: {overview['os']}, CPU: {overview['cpu_count']} cores, Memory: {overview['memory_total']}, CPU Usage: {overview['cpu_usage']}, Memory Usage: {overview['memory_usage']}"
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def get_running_processes(self) -> Dict[str, Any]:
+        """Get list of running processes."""
+        try:
+            processes = self._get_running_processes()[:20]  # Limit to first 20
+            process_list = [f"{p['name']} (PID: {p['pid']}, CPU: {p.get('cpu_percent', 0):.1f}%)" for p in processes]
+
+            return {
+                "success": True,
+                "message": f"Running processes:\n" + "\n".join(process_list)
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def get_system_services(self) -> Dict[str, Any]:
+        """Get system services status."""
+        try:
+            services = self._get_services()[:10]  # Limit to first 10
+            service_list = [f"- {s['name']}" for s in services]
+
+            return {
+                "success": True,
+                "message": f"System services:\n" + "\n".join(service_list) if service_list else "No services found"
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def get_hardware_info(self) -> Dict[str, Any]:
+        """Get hardware information."""
+        try:
+            hw = self.system_info.hardware_info
+            info = [
+                f"CPU: {hw['cpu_count']} cores ({hw.get('cpu_count', 'Unknown')} physical)",
+                f"Memory: {hw['memory_total'] / (1024**3):.1f} GB total",
+                f"Disk partitions: {len(hw['disk_partitions'])}",
+                f"Battery: {hw.get('battery', {}).get('percent', 'N/A')}% available" if hw.get('battery') else "No battery"
+            ]
+
+            return {
+                "success": True,
+                "message": "Hardware information:\n" + "\n".join(info)
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def ping_host(self, target: str) -> Dict[str, Any]:
+        """Ping a host."""
+        try:
+            command = f"ping -n 4 {target}" if self.platform == "Windows" else f"ping -c 4 {target}"
+            result = self.execute_system_command(command)
+
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": f"Ping to {target} completed successfully"
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"Ping to {target} failed: {result.get('error', 'Unknown error')}"
+                }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def scan_network(self) -> Dict[str, Any]:
+        """Scan local network."""
+        try:
+            if self.platform == "Windows":
+                command = "arp -a"
+            else:
+                command = "arp -n"
+
+            result = self.execute_system_command(command)
+
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": "Network scan completed. Check ARP table for connected devices."
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"Network scan failed: {result.get('error', 'Unknown error')}"
+                }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def measure_network_speed(self) -> Dict[str, Any]:
+        """Measure network speed (basic implementation)."""
+        try:
+            # Get current network stats and wait a moment
+            net_io1 = psutil.net_io_counters()
+            import time
+            time.sleep(1)
+            net_io2 = psutil.net_io_counters()
+
+            bytes_sent_diff = net_io2.bytes_sent - net_io1.bytes_sent
+            bytes_recv_diff = net_io2.bytes_recv - net_io1.bytes_recv
+
+            return {
+                "success": True,
+                "message": f"Network speed: {bytes_sent_diff} bytes/s sent, {bytes_recv_diff} bytes/s received"
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def get_network_info(self) -> Dict[str, Any]:
+        """Get network information."""
+        try:
+            interfaces = self.system_info.network_info['interfaces']
+            interface_list = []
+
+            for name, info in interfaces.items():
+                status = "UP" if info['stats']['isup'] else "DOWN"
+                interface_list.append(f"- {name}: {status}")
+
+            return {
+                "success": True,
+                "message": f"Network interfaces:\n" + "\n".join(interface_list)
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
