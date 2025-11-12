@@ -163,25 +163,25 @@ class SimpleVoiceTester:
 
         adaptations = {
             "English to Hindi": {
-                "hello" -> "Namaste!",
-                "thank you" -> "Dhanyawad!",
-                "yes" -> "Haan ji!",
-                "no" -> "Nahi",
-                "friend" -> "Dost/Mere bhai"
+                "hello": "Namaste!",
+                "thank you": "Dhanyawad!",
+                "yes": "Haan ji!",
+                "no": "Nahi",
+                "friend": "Dost/Mere bhai"
             },
             "English to Urdu": {
-                "hello" -> "Assalamualaikum!",
-                "thank you" -> "Shukriya!",
-                "yes" -> "Han ji!",
-                "no" -> "Nahi",
-                "friend" -> "Dost/Yaar"
+                "hello": "Assalamualaikum!",
+                "thank you": "Shukriya!",
+                "yes": "Han ji!",
+                "no": "Nahi",
+                "friend": "Dost/Yaar"
             },
             "English to Hyderabadi": {
-                "hello" -> "Assalamualaikum bhai!",
-                "thank you" -> "Shukriya bhai!",
-                "yes" -> "Haan pakka!",
-                "no" -> "Nakko bhai!",
-                "friend" -> "Dost/Pilla"
+                "hello": "Assalamualaikum bhai!",
+                "thank you": "Shukriya bhai!",
+                "yes": "Haan pakka!",
+                "no": "Nakko bhai!",
+                "friend": "Dost/Pilla"
             }
         }
 
