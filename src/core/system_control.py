@@ -742,12 +742,13 @@ class SystemControlManager:
                 ]:
                     try:
                         key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path)
-                        for i in range(winreg.QueryInfoKey(key)[0]):
-                            try:
-                                name, value, _ = winreg.EnumValue(key, i)
-                                startup.append({"name": name, "path": value, "hive": "HKLM"})
-                            except OSError:
-                                continue
+                        try:
+                            for i in range(winreg.QueryInfoKey(key)[0]):
+                                try:
+                                    name, value, _ = winreg.EnumValue(key, i)
+                                    startup.append({"name": name, "path": value, "hive": "HKLM"})
+                                except OSError:
+                                    continue
                         finally:
                             winreg.CloseKey(key)
                     except OSError:
