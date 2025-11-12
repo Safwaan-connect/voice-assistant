@@ -108,12 +108,22 @@ class SafwaanBuddyApp:
             self.ui_automation = UIAutomation(safety_level=safety_level)
             self.logger.info("UI automation initialized")
 
+            # Initialize enhanced components
+            self.natural_speech = NaturalSpeechProcessor()
+            self.logger.info("Natural speech processor initialized")
+
+            self.system_control = SystemControlManager()
+            self.logger.info("System control manager initialized")
+
+            self.ai_personality = AdvancedAIPersonality()
+            self.logger.info("Advanced AI personality initialized")
+
             # Start system monitoring if enabled
             if self.config.get("enable_system_monitoring", True):
                 start_system_monitoring()
                 self.logger.info("System monitoring started")
 
-            self.logger.info("All core components initialized successfully")
+            self.logger.info("All core and enhanced components initialized successfully")
 
         except Exception as e:
             self.logger.error(f"Failed to initialize components: {e}")
