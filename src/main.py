@@ -567,13 +567,16 @@ class SafwaanBuddyApp:
             # Set application style
             self.app.setStyle("Fusion")
 
-            # Create main window
+            # Create main window with enhanced components
             self.main_window = SafwaanBuddyGUI(
                 self.memory_manager,
                 self.voice_processor,
                 self.command_parser,
                 self.plugin_manager,
-                self.ui_automation
+                self.ui_automation,
+                self.natural_speech,
+                self.system_control,
+                self.ai_personality
             )
 
             # Setup signal handlers
