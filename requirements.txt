@@ -1,0 +1,72 @@
+# Safwaan Buddy Enhanced - Advanced Requirements
+
+# Core Dependencies
+pyqt6>=6.5.0
+pyttsx3>=2.90
+speechrecognition>=3.10.0
+psutil>=5.9.0
+cryptography>=41.0.0
+requests>=2.31.0
+pyautogui>=0.9.54
+pyperclip>=1.8.2
+watchdog>=3.0.0
+
+# GUI and Display
+pillow>=10.0.0
+numpy>=1.24.0
+
+# Audio Processing
+sounddevice>=0.4.6
+soundfile>=0.12.1
+pyaudio>=0.2.11
+
+# AI and Machine Learning
+scipy>=1.11.0
+scikit-learn>=1.3.0
+openai>=1.0.0
+
+# Screen Interaction and OCR
+opencv-python>=4.8.0
+pytesseract>=0.3.10
+easyocr>=1.7.0
+
+# Web Automation
+beautifulsoup4>=4.12.0
+selenium>=4.15.0
+webdriver-manager>=4.0.0
+wget>=3.2
+
+# File Processing
+PyPDF2>=3.0.0
+python-docx>=0.8.11
+openpyxl>=3.1.0
+
+# Build Dependencies
+pyinstaller>=5.0
+setuptools>=65.0.0
+wheel>=0.37.0
+
+# Development Dependencies (optional)
+pytest>=7.0.0
+pytest-qt>=4.2.0
+black>=23.0.0
+flake8>=6.0.0
+
+# Platform-specific (Windows)
+pywin32>=306; sys_platform == "win32"
+wmi>=1.5.1; sys_platform == "win32"
+
+# Platform-specific (Linux)
+python3-xlib; sys_platform == "linux"
+
+# Platform-specific (macOS)
+pyobjc-framework-Cocoa; sys_platform == "darwin"
+
+# Optional Advanced TTS (uncomment if needed)
+# edge-tts>=6.1.0
+# gTTS>=2.3.0
+
+# Optional Additional AI Models (uncomment if needed)
+# transformers>=4.30.0
+# torch>=2.0.0
+# torchvision>=0.15.0
