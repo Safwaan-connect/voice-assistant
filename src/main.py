@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""
+Main Entry Point for Safwaan Buddy
+Initializes all components and launches the GUI application.
+"""
+
+import sys
+import os
+import signal
+import argparse
+from pathlib import Path
+from typing import Optional
+
+# Add current directory to path for imports
+current_dir = Path(__file__).parent
+sys.path.insert(0, str(current_dir))
+
+# Import core components
+try:
+    from config import get_config, ConfigManager
+    from utils.logger import setup_logging, get_logger
+    from core.memory import MemoryManager
+    from core.voice_processor import VoiceProcessor
+    from core.command_parser import AICommandParser
+    from core.plugin_manager import PluginManager
+    from core.ui_automation import UIAutomation, SafetyLevel
+    from utils.system_monitor import start_system_monitoring, stop_system_monitoring
+    from utils.helpers import is_admin
+except ImportError as e:
+    print(f"Error importing core components: {e}")
+    print("Please run: python scripts/install.py")
+    sys.exit(1)
+
+# Import GUI components (Qt6)
+try:
+    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtCore import QTimer, QThread, pyqtSignal
+    from gui.main_window import SafwaanBuddyGUI
+except ImportError as e:
+    print(f"Error importing GUI components: {e}")
+    print("PyQt6 is required for the GUI. Please install it with: pip install PyQt6")
+    sys.exit(1)
+
+
+class SafwaanBuddyApp:
+    """Main application class for Safwaan Buddy."""
+
+    def __init__(self, debug: bool = False):
+        """Initialize the application."""
+        self.debug = debug
+        self.app = None
+        self.main_window = None
+
+        # Initialize configuration
+        self.config = get_config()
+
+        # Setup logging
+        log_level = "DEBUG" if debug else self.config.get("log_level", "INFO")
+        setup_logging(log_level)
+        self.logger = get_logger("main")
+
+        # Core components
+        self.memory_manager: Optional[MemoryManager] = None
+        self.voice_processor: Optional[VoiceProcessor] = None
+        self.command_parser: Optional[AICommandParser] = None
+        self.plugin_manager: Optional[PluginManager] = None
+        self.ui_automation: Optional[UIAutomation] = None
+
+        self.logger.info("Safwaan Buddy application initialized")
+
+    def initialize_components(self):
+        """Initialize all core components."""
+        self.logger.info("Initializing core components...")
+
+        try:
+            # Initialize memory manager
+            self.memory_manager = MemoryManager()
+            self.logger.info("Memory manager initialized")
+
+            # Initialize plugin manager
+            self.plugin_manager = PluginManager(self.memory_manager)
+            self.logger.info("Plugin manager initialized")
+
+            # Initialize command parser
+            self.command_parser = AICommandParser()
+            self._setup_command_handlers()
+            self.logger.info("Command parser initialized")
+
+            # Initialize voice processor
+            self.voice_processor = VoiceProcessor()
+            self._setup_voice_handlers()
+            self.logger.info("Voice processor initialized")
+
+            # Initialize UI automation
+            safety_level = SafetyLevel.NORMAL
+            if self.debug:
+                safety_level = SafetyLevel.ADVANCED
+            self.ui_automation = UIAutomation(safety_level=safety_level)
+            self.logger.info("UI automation initialized")
+
+            # Start system monitoring if enabled
+            if self.config.get("enable_system_monitoring", True):
+                start_system_monitoring()
+                self.logger.info("System monitoring started")
+
+            self.logger.info("All core components initialized successfully")
+
+        except Exception as e:
+            self.logger.error(f"Failed to initialize components: {e}")
+            raise
+
+    def _setup_command_handlers(self):
+        """Setup command handlers for the command parser."""
+        # Register handlers for different intents
+        from core.command_parser import IntentType
+
+        # System status
+        self.command_parser.register_callback(IntentType.SYSTEM_STATUS, self._handle_system_status)
+
+        # Time
+        self.command_parser.register_callback(IntentType.TIME, self._handle_time)
+
+        # Applications
+        self.command_parser.register_callback(IntentType.OPEN_APP, self._handle_open_app)
+        self.command_parser.register_callback(IntentType.CLOSE_APP, self._handle_close_app)
+
+        # Notes
+        self.command_parser.register_callback(IntentType.SAVE_NOTE, self._handle_save_note)
+        self.command_parser.register_callback(IntentType.RECALL_NOTE, self._handle_recall_note)
+        self.command_parser.register_callback(IntentType.LIST_NOTES, self._handle_list_notes)
+        self.command_parser.register_callback(IntentType.DELETE_NOTE, self._handle_delete_note)
+
+        # UI Automation
+        self.command_parser.register_callback(IntentType.TYPE_TEXT, self._handle_type_text)
+        self.command_parser.register_callback(IntentType.CLICK, self._handle_click)
+        self.command_parser.register_callback(IntentType.CLIPBOARD, self._handle_clipboard)
+
+        # Screenshots
+        self.command_parser.register_callback(IntentType.SCREENSHOT, self._handle_screenshot)
+
+        # Calculator
+        self.command_parser.register_callback(IntentType.CALCULATOR, self._handle_calculator)
+
+        # General queries
+        self.command_parser.register_callback(IntentType.GENERAL_QUERY, self._handle_general_query)
+
+    def _setup_voice_handlers(self):
+        """Setup voice event handlers."""
+        from core.voice_processor import VoiceEvent, IntentType
+
+        def voice_event_handler(event: VoiceEvent):
+            """Handle voice events."""
+            if event.event_type == "wake_word_detected":
+                self.logger.info("Wake word detected, activating listening mode")
+                if self.main_window:
+                    self.main_window.on_wake_word_detected()
+
+            elif event.event_type == "command_recognized":
+                text = event.data.get("text", "")
+                self.logger.info(f"Command recognized: {text}")
+                if self.main_window:
+                    self.main_window.on_command_recognized(text)
+
+        self.voice_processor.add_callback(voice_event_handler)
+
+    def _handle_system_status(self, parsed_intent):
+        """Handle system status commands."""
+        try:
+            result = self.plugin_manager.execute("system_stats")
+            return result.data if result.success else "Failed to get system status"
+        except Exception as e:
+            self.logger.error(f"Error handling system status: {e}")
+            return f"Error: {e}"
+
+    def _handle_time(self, parsed_intent):
+        """Handle time commands."""
+        try:
+            result = self.plugin_manager.execute("get_time")
+            return result.data if result.success else "Failed to get time"
+        except Exception as e:
+            self.logger.error(f"Error handling time: {e}")
+            return f"Error: {e}"
+
+    def _handle_open_app(self, parsed_intent):
+        """Handle application opening commands."""
+        try:
+            app_name = parsed_intent.parameters.get("app_name", "notepad")
+            result = self.plugin_manager.execute("open_app", app_name)
+            return result.data if result.success else "Failed to open application"
+        except Exception as e:
+            self.logger.error(f"Error opening app: {e}")
+            return f"Error: {e}"
+
+    def _handle_close_app(self, parsed_intent):
+        """Handle application closing commands."""
+        try:
+            app_name = parsed_intent.parameters.get("app_name", "")
+            result = self.plugin_manager.execute("close_app", app_name)
+            return result.data if result.success else "Failed to close application"
+        except Exception as e:
+            self.logger.error(f"Error closing app: {e}")
+            return f"Error: {e}"
+
+    def _handle_save_note(self, parsed_intent):
+        """Handle note saving commands."""
+        try:
+            title = parsed_intent.parameters.get("title", "")
+            content = parsed_intent.parameters.get("content", "")
+            result = self.plugin_manager.execute("save_note", title, content)
+            return result.data if result.success else "Failed to save note"
+        except Exception as e:
+            self.logger.error(f"Error saving note: {e}")
+            return f"Error: {e}"
+
+    def _handle_recall_note(self, parsed_intent):
+        """Handle note recall commands."""
+        try:
+            title = parsed_intent.parameters.get("title", "")
+            result = self.plugin_manager.execute("recall_note", title)
+            return result.data if result.success else "Failed to recall note"
+        except Exception as e:
+            self.logger.error(f"Error recalling note: {e}")
+            return f"Error: {e}"
+
+    def _handle_list_notes(self, parsed_intent):
+        """Handle note listing commands."""
+        try:
+            result = self.plugin_manager.execute("list_notes")
+            return result.data if result.success else "Failed to list notes"
+        except Exception as e:
+            self.logger.error(f"Error listing notes: {e}")
+            return f"Error: {e}"
+
+    def _handle_delete_note(self, parsed_intent):
+        """Handle note deletion commands."""
+        try:
+            title = parsed_intent.parameters.get("title", "")
+            result = self.plugin_manager.execute("delete_note", title)
+            return result.data if result.success else "Failed to delete note"
+        except Exception as e:
+            self.logger.error(f"Error deleting note: {e}")
+            return f"Error: {e}"
+
+    def _handle_type_text(self, parsed_intent):
+        """Handle text typing commands."""
+        try:
+            text = parsed_intent.parameters.get("text", "")
+            if not self.ui_automation:
+                return "UI automation is disabled"
+
+            result = self.ui_automation.type_text(text)
+            return result.message if result.success else f"Error: {result.message}"
+        except Exception as e:
+            self.logger.error(f"Error typing text: {e}")
+            return f"Error: {e}"
+
+    def _handle_click(self, parsed_intent):
+        """Handle click commands."""
+        try:
+            x = parsed_intent.parameters.get("x")
+            y = parsed_intent.parameters.get("y")
+            double_click = parsed_intent.parameters.get("double_click", False)
+
+            if not self.ui_automation:
+                return "UI automation is disabled"
+
+            if double_click:
+                result = self.ui_automation.double_click(x, y)
+            else:
+                result = self.ui_automation.click(x, y)
+
+            return result.message if result.success else f"Error: {result.message}"
+        except Exception as e:
+            self.logger.error(f"Error handling click: {e}")
+            return f"Error: {e}"
+
+    def _handle_clipboard(self, parsed_intent):
+        """Handle clipboard commands."""
+        try:
+            action = parsed_intent.parameters.get("action", "read")
+            text = parsed_intent.parameters.get("text", "")
+
+            if action == "read":
+                result = self.plugin_manager.execute("clipboard_read")
+                return result.data if result.success else "Failed to read clipboard"
+            else:
+                result = self.plugin_manager.execute("clipboard_write", text)
+                return result.data if result.success else "Failed to write to clipboard"
+        except Exception as e:
+            self.logger.error(f"Error handling clipboard: {e}")
+            return f"Error: {e}"
+
+    def _handle_screenshot(self, parsed_intent):
+        """Handle screenshot commands."""
+        try:
+            x = parsed_intent.parameters.get("x")
+            y = parsed_intent.parameters.get("y")
+            region = parsed_intent.parameters.get("region", False)
+
+            if not self.ui_automation:
+                return "UI automation is disabled"
+
+            if x is not None and y is not None:
+                result = self.ui_automation.screenshot(region=(x, y, 100, 100))
+            else:
+                result = self.ui_automation.screenshot()
+
+            return result.message if result.success else f"Error: {result.message}"
+        except Exception as e:
+            self.logger.error(f"Error handling screenshot: {e}")
+            return f"Error: {e}"
+
+    def _handle_calculator(self, parsed_intent):
+        """Handle calculator commands."""
+        try:
+            expression = parsed_intent.parameters.get("expression", "")
+            result = self.plugin_manager.execute("calculate", expression)
+            return result.data if result.success else "Failed to calculate"
+        except Exception as e:
+            self.logger.error(f"Error handling calculator: {e}")
+            return f"Error: {e}"
+
+    def _handle_general_query(self, parsed_intent):
+        """Handle general AI queries."""
+        try:
+            # Get AI response from memory context
+            if self.memory_manager:
+                recent_conversations = self.memory_manager.get_recent_conversations(5)
+                context = "\n".join([
+                    f"User: {conv['user']}\nAssistant: {conv['agent']}"
+                    for conv in recent_conversations
+                ])
+            else:
+                context = "No previous context available"
+
+            # For now, return a simple response
+            # AI integration would be implemented here
+            return f"I understand you're asking about: {parsed_intent.original_text}. This is a general query."
+        except Exception as e:
+            self.logger.error(f"Error handling general query: {e}")
+            return f"Error: {e}"
+
+    def run_gui(self) -> int:
+        """Run the GUI application."""
+        try:
+            # Initialize Qt application
+            self.app = QApplication(sys.argv)
+            self.app.setApplicationName("Safwaan Buddy")
+            self.app.setApplicationVersion("1.0.0")
+
+            # Set application style
+            self.app.setStyle("Fusion")
+
+            # Create main window
+            self.main_window = SafwaanBuddyGUI(
+                self.memory_manager,
+                self.voice_processor,
+                self.command_parser,
+                self.plugin_manager,
+                self.ui_automation
+            )
+
+            # Setup signal handlers
+            signal.signal(signal.SIGINT, self._signal_handler)
+            signal.signal(signal.SIGTERM, self._signal_handler)
+
+            # Show main window
+            self.main_window.show()
+
+            # Start voice processing if enabled
+            if self.config.get("enable_wake_word_detection", True):
+                self.voice_processor.start_wake_word_detection()
+
+            self.logger.info("GUI application started")
+
+            # Run the application
+            return self.app.exec()
+
+        except Exception as e:
+            self.logger.error(f"GUI application failed: {e}")
+            return 1
+
+    def _signal_handler(self, signum, frame):
+        """Handle shutdown signals."""
+        self.logger.info(f"Received signal {signum}, shutting down...")
+        self.shutdown()
+
+    def shutdown(self):
+        """Shutdown the application gracefully."""
+        self.logger.info("Shutting down Safwaan Buddy...")
+
+        try:
+            # Stop voice processing
+            if self.voice_processor:
+                self.voice_processor.shutdown()
+
+            # Stop system monitoring
+            if self.config.get("enable_system_monitoring", True):
+                stop_system_monitoring()
+
+            # Close memory manager
+            if self.memory_manager:
+                self.memory_manager.close()
+
+            # Close UI automation
+            if self.ui_automation:
+                self.ui_automation.disable()
+
+            self.logger.info("Shutdown completed")
+
+        except Exception as e:
+            self.logger.error(f"Error during shutdown: {e}")
+
+        # Quit Qt application if running
+        if self.app:
+            self.app.quit()
+
+
+def main():
+    """Main entry point."""
+    parser = argparse.ArgumentParser(description="Safwaan Buddy - Jarvis-Style Voice Assistant")
+    parser.add_argument("--debug", action="store_true", help="Enable debug mode")
+    parser.add_argument("--no-gui", action="store_true", help="Run without GUI (command line mode)")
+    parser.add_argument("--version", action="version", version="Safwaan Buddy 1.0.0")
+
+    args = parser.parse_args()
+
+    # Check for administrative privileges for UI automation
+    if not is_admin():
+        print("Warning: Running without administrative privileges. UI automation features will be limited.")
+
+    # Create and initialize application
+    app = SafwaanBuddyApp(debug=args.debug)
+
+    try:
+        # Initialize components
+        app.initialize_components()
+
+        # Run in appropriate mode
+        if args.no_gui:
+            print("Running in command line mode...")
+            print("Type 'help' for available commands or 'quit' to exit.")
+            # TODO: Implement command line interface
+            return 0
+        else:
+            # Run GUI application
+            exit_code = app.run_gui()
+            return exit_code
+
+    except KeyboardInterrupt:
+        print("\nInterrupted by user")
+        app.shutdown()
+        return 0
+    except Exception as e:
+        print(f"Application failed: {e}")
+        if app.debug:
+            import traceback
+            traceback.print_exc()
+        app.shutdown()
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
