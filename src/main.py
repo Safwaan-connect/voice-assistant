@@ -415,6 +415,147 @@ class SafwaanBuddyApp:
             self.logger.error(f"Error handling general query: {e}")
             return f"I apologize, but I encountered an error while processing your request: {e}"
 
+    def _handle_system_control_app(self, parsed_intent):
+        """Handle application control using system control manager."""
+        try:
+            if not self.system_control:
+                return "System control manager is not available"
+
+            app_name = parsed_intent.parameters.get("app_name", "")
+            action = "open" if parsed_intent.intent_type == IntentType.OPEN_APP else "close"
+
+            if action == "open":
+                result = self.system_control.launch_application(app_name)
+            else:
+                result = self.system_control.close_application(app_name)
+
+            if result["success"]:
+                return result["message"]
+            else:
+                return f"Failed to {action} {app_name}: {result.get('error', 'Unknown error')}"
+
+        except Exception as e:
+            self.logger.error(f"Error in system control app handler: {e}")
+            return f"Error: {e}"
+
+    def _handle_system_command(self, parsed_intent):
+        """Handle system commands using system control manager."""
+        try:
+            if not self.system_control:
+                return "System control manager is not available"
+
+            command = parsed_intent.parameters.get("command", "")
+            admin_required = parsed_intent.parameters.get("admin_required", False)
+
+            result = self.system_control.execute_system_command(
+                command, admin_required=admin_required
+            )
+
+            if result["success"]:
+                if result.get("stdout"):
+                    return f"Command executed successfully. Output: {result['stdout']}"
+                else:
+                    return result["message"]
+            else:
+                return f"Command failed: {result.get('error', 'Unknown error')}"
+
+        except Exception as e:
+            self.logger.error(f"Error handling system command: {e}")
+            return f"Error: {e}"
+
+    def _handle_file_operation(self, parsed_intent):
+        """Handle file operations using system control manager."""
+        try:
+            if not self.system_control:
+                return "System control manager is not available"
+
+            operation = parsed_intent.parameters.get("operation", "")
+            source = parsed_intent.parameters.get("source", "")
+            destination = parsed_intent.parameters.get("destination", "")
+            content = parsed_intent.parameters.get("content", "")
+
+            if operation == "create":
+                result = self.system_control.create_file(source, content)
+            elif operation == "read":
+                result = self.system_control.read_file(source)
+            elif operation == "copy":
+                result = self.system_control.copy_file(source, destination)
+            elif operation == "move":
+                result = self.system_control.move_file(source, destination)
+            elif operation == "delete":
+                result = self.system_control.delete_file(source)
+            else:
+                return f"Unsupported file operation: {operation}"
+
+            if result["success"]:
+                if operation == "read":
+                    return f"File content:\n{result.get('content', 'Empty file')}"
+                else:
+                    return result["message"]
+            else:
+                return f"File operation failed: {result.get('error', 'Unknown error')}"
+
+        except Exception as e:
+            self.logger.error(f"Error handling file operation: {e}")
+            return f"Error: {e}"
+
+    def _handle_system_info(self, parsed_intent):
+        """Handle system information requests."""
+        try:
+            if not self.system_control:
+                return "System control manager is not available"
+
+            info_type = parsed_intent.parameters.get("type", "overview")
+
+            if info_type == "overview":
+                result = self.system_control.get_system_overview()
+            elif info_type == "processes":
+                result = self.system_control.get_running_processes()
+            elif info_type == "services":
+                result = self.system_control.get_system_services()
+            elif info_type == "hardware":
+                result = self.system_control.get_hardware_info()
+            else:
+                result = self.system_control.get_system_overview()
+
+            if result["success"]:
+                return result["message"]
+            else:
+                return f"Failed to get system information: {result.get('error', 'Unknown error')}"
+
+        except Exception as e:
+            self.logger.error(f"Error handling system info: {e}")
+            return f"Error: {e}"
+
+    def _handle_network_command(self, parsed_intent):
+        """Handle network commands using system control manager."""
+        try:
+            if not self.system_control:
+                return "System control manager is not available"
+
+            action = parsed_intent.parameters.get("action", "")
+            target = parsed_intent.parameters.get("target", "")
+
+            if action == "ping":
+                result = self.system_control.ping_host(target)
+            elif action == "scan":
+                result = self.system_control.scan_network()
+            elif action == "speed":
+                result = self.system_control.measure_network_speed()
+            elif action == "info":
+                result = self.system_control.get_network_info()
+            else:
+                return f"Unsupported network action: {action}"
+
+            if result["success"]:
+                return result["message"]
+            else:
+                return f"Network command failed: {result.get('error', 'Unknown error')}"
+
+        except Exception as e:
+            self.logger.error(f"Error handling network command: {e}")
+            return f"Error: {e}"
+
     def run_gui(self) -> int:
         """Run the GUI application."""
         try:
