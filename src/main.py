@@ -164,6 +164,14 @@ class SafwaanBuddyApp:
         # General queries
         self.command_parser.register_callback(IntentType.GENERAL_QUERY, self._handle_general_query)
 
+        # System control commands
+        self.command_parser.register_callback(IntentType.OPEN_APP, self._handle_system_control_app)
+        self.command_parser.register_callback(IntentType.CLOSE_APP, self._handle_system_control_app)
+        self.command_parser.register_callback("SYSTEM_COMMAND", self._handle_system_command)
+        self.command_parser.register_callback("FILE_OPERATION", self._handle_file_operation)
+        self.command_parser.register_callback("SYSTEM_INFO", self._handle_system_info)
+        self.command_parser.register_callback("NETWORK", self._handle_network_command)
+
     def _setup_voice_handlers(self):
         """Setup voice event handlers."""
         from core.voice_processor import VoiceEvent, IntentType
