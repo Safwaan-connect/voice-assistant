@@ -53,7 +53,8 @@ class SafwaanBuddyGUI(QMainWindow):
     """Main GUI window for Safwaan Buddy voice assistant."""
 
     def __init__(self, memory_manager=None, voice_processor=None,
-                 command_parser=None, plugin_manager=None, ui_automation=None):
+                 command_parser=None, plugin_manager=None, ui_automation=None,
+                 natural_speech=None, system_control=None, ai_personality=None):
         """Initialize the main window."""
         super().__init__()
 
@@ -63,6 +64,11 @@ class SafwaanBuddyGUI(QMainWindow):
         self.command_parser = command_parser
         self.plugin_manager = plugin_manager
         self.ui_automation = ui_automation
+
+        # Enhanced components
+        self.natural_speech = natural_speech
+        self.system_control = system_control
+        self.ai_personality = ai_personality
 
         # Initialize logger
         self.logger = get_logger("gui")
