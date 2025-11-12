@@ -466,7 +466,7 @@ class SystemControlManager:
         try:
             if self.platform == "Windows":
                 if password:
-                    profile = f"""netsh wlan add profile filename="temp_profile.xml" interface="Wi-Fi""""
+                    profile = f'netsh wlan add profile filename="temp_profile.xml" interface="Wi-Fi"'
                     # Create profile XML and connect
                     command = f'netsh wlan connect name="{ssid}"'
                 else:
