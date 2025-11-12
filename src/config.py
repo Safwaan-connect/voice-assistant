@@ -87,6 +87,45 @@ class ConfigManager:
             "voice_phrase_time_limit": 10.0,
             "ai_max_tokens": 300,
             "ai_temperature": 0.7,
+
+            # Enhanced AI Personality Features
+            "enable_ai_personality": True,
+            "enable_natural_speech": True,
+            "enable_system_control": True,
+            "enable_multilingual": True,
+            "default_language": "english",
+            "emotional_intelligence": True,
+            "adaptive_learning": True,
+            "creativity_engine": True,
+            "reasoning_engine": True,
+            "personality_formality": 0.3,
+            "personality_enthusiasm": 0.7,
+            "personality_empathy": 0.8,
+            "conversation_context_limit": 20,
+            "knowledge_base_path": str(self.data_dir / "knowledge_base.json"),
+
+            # System Control Features
+            "admin_privileges_required": False,
+            "allow_file_operations": True,
+            "allow_system_commands": True,
+            "allow_network_operations": True,
+            "allow_app_control": True,
+            "system_command_timeout": 30,
+            "file_operation_size_limit": 104857600,  # 100MB
+            "network_operations_enabled": True,
+
+            # Natural Speech Features
+            "speech_enhancement": True,
+            "emotional_response": True,
+            "context_awareness": True,
+            "natural_pauses": True,
+            "voice_inflection": True,
+            "multilingual_support": True,
+            "supported_languages": [
+                "english", "spanish", "french", "german", "chinese",
+                "japanese", "arabic", "russian", "hindi", "portuguese",
+                "italian", "korean", "dutch", "swedish", "polish", "turkish"
+            ]
         }
 
     def _load_environment_overrides(self):
