@@ -341,24 +341,71 @@ class SafwaanBuddyApp:
             return f"Error: {e}"
 
     def _handle_general_query(self, parsed_intent):
-        """Handle general AI queries."""
+        """Handle general AI queries with advanced AI personality."""
         try:
-            # Get AI response from memory context
+            user_input = parsed_intent.original_text
+
+            # Get conversation context from memory
+            context = []
             if self.memory_manager:
                 recent_conversations = self.memory_manager.get_recent_conversations(5)
-                context = "\n".join([
-                    f"User: {conv['user']}\nAssistant: {conv['agent']}"
+                context = [
+                    {"user": conv['user'], "assistant": conv['agent']}
                     for conv in recent_conversations
-                ])
-            else:
-                context = "No previous context available"
+                ]
 
-            # For now, return a simple response
-            # AI integration would be implemented here
-            return f"I understand you're asking about: {parsed_intent.original_text}. This is a general query."
+            # Detect language using natural speech processor
+            detected_language = self.natural_speech.detect_language(user_input) if self.natural_speech else "english"
+
+            # Analyze emotional context
+            emotion_state = self.natural_speech.analyze_emotional_context(
+                user_input, [conv.get("user", "") for conv in context[-3:]]
+            ) if self.natural_speech else EmotionState("neutral", 0.5, 0.8, 0.7)
+
+            # Generate intelligent response using advanced AI personality
+            if self.ai_personality:
+                ai_response = self.ai_personality.analyze_and_respond(
+                    user_input, context, detected_language
+                )
+
+                if ai_response["success"]:
+                    response_text = ai_response["response"]
+
+                    # Enhance response with natural speech patterns
+                    if self.natural_speech:
+                        enhanced_response = self.natural_speech.enhance_response_naturally(
+                            response_text, emotion_state
+                        )
+
+                        # Create conversation context for natural speech
+                        self.natural_speech.create_conversation_context(
+                            user_input, enhanced_response
+                        )
+
+                        response_text = enhanced_response
+
+                    # Store conversation in memory
+                    if self.memory_manager:
+                        self.memory_manager.store_conversation(
+                            user_input, response_text,
+                            {
+                                "intent": "general_query",
+                                "language": detected_language,
+                                "emotion": emotion_state.primary_emotion,
+                                "confidence": ai_response.get("confidence", 0.8)
+                            }
+                        )
+
+                    return response_text
+                else:
+                    return f"I apologize, but I encountered an issue: {ai_response.get('error', 'Unknown error')}"
+
+            # Fallback to simple response if AI personality is not available
+            return f"I understand you're asking about: {user_input}. Let me help you with that."
+
         except Exception as e:
             self.logger.error(f"Error handling general query: {e}")
-            return f"Error: {e}"
+            return f"I apologize, but I encountered an error while processing your request: {e}"
 
     def run_gui(self) -> int:
         """Run the GUI application."""
