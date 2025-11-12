@@ -26,6 +26,11 @@ try:
     from core.ui_automation import UIAutomation, SafetyLevel
     from utils.system_monitor import start_system_monitoring, stop_system_monitoring
     from utils.helpers import is_admin
+
+    # Enhanced modules
+    from core.natural_speech import NaturalSpeechProcessor, EmotionState
+    from core.system_control import SystemControlManager
+    from core.ai_personality import AdvancedAIPersonality
 except ImportError as e:
     print(f"Error importing core components: {e}")
     print("Please run: python scripts/install.py")
